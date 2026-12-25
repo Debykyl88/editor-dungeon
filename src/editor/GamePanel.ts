@@ -11,22 +11,22 @@ interface TextBlock {
 }
 
 /**
- * 文档即画布。
+ * The document is the canvas.
  *
- * 原理与 qwerty-learner-vscode 的做法一致：
- * 1. 让玩家敲的字符先真实落进文档（不拦截按键，不占用快捷键）；
- * 2. 监听 onDidChangeTextDocument，读出这次插入/删除的字符，当作游戏输入；
- * 3. 用 editor.edit() 把上一次插入的整块面板文本替换成新画面，顺手把刚才敲进去的字符一起删掉；
- * 4. 自身产生的编辑带上 internalEdit 标记，避免递归触发；
- * 5. 保存文件前把面板整块摘掉，保存完再插回去，不污染源码。
+ * Same trick as qwerty-learner-vscode:
+ * 1. never intercept keystrokes — the character the player types lands in the document first;
+ * 2. listen to onDidChangeTextDocument, read that inserted/deleted character and treat it as input;
+ * 3. use editor.edit() to replace the whole panel block with the next frame and drop the typed character;
+ * 4. our own edits run under an internalEdit flag so they never feed back into step 2;
+ * 5. remove the block before saving and put it back afterwards, so the game never leaks into the file.
  */
 export class GamePanel {
   private editor: vscode.TextEditor | null = null
   private block: TextBlock | null = null
-  /** 已经落进文档、但还没被下一次渲染删掉的玩家按键（在块尾之后） */
+  /** Characters that already landed in the document after the block and are not deleted yet */
   private pendingStart: number | null = null
   private pendingTyped = ''
-  /** 落在块内输入行上的按键数量，会让块在文档里变长 */
+  /** Characters that landed inside the input line, making the block longer in the document */
   private pendingInside = 0
   private anchorOffset: number | null = null
   private trailingBreak = false
@@ -43,14 +43,14 @@ export class GamePanel {
     return this.editor !== null && this.editor.document === document
   }
 
-  /** 在当前编辑器光标处首次插入面板 */
+  /** Insert the panel at the caret of the given editor */
   async open(editor: vscode.TextEditor, body: string) {
     if (this.editor && this.editor.document !== editor.document) {
       await this.removeBlock()
     }
     const position = editor.selection.active
     const restOfLine = editor.document.lineAt(position.line).text.slice(position.character)
-    // 光标后面还有内容时，面板末尾要补一个换行，避免把玩家代码挤到输入行上
+    // When the caret splits a line, keep a trailing newline so the code stays out of the input line
     this.trailingBreak = restOfLine.trim().length > 0
     this.editor = editor
     this.block = null
@@ -58,7 +58,7 @@ export class GamePanel {
     await this.enqueue(() => this.apply(body))
   }
 
-  /** 用新画面替换已有面板；面板不在当前编辑器里就重新插入 */
+  /** Replace the existing panel with a new frame; move it here if the active editor changed */
   async renderPanel(body: string): Promise<void> {
     const active = vscode.window.activeTextEditor
     if (!active) {
@@ -71,7 +71,7 @@ export class GamePanel {
     await this.enqueue(() => this.apply(body))
   }
 
-  /** 从文档里移除面板（保留编辑器引用，方便下次原地插回） */
+  /** Remove the panel but keep the editor reference so the next render can reinsert it in place */
   async close() {
     await this.enqueue(async () => {
       await this.removeBlock()
@@ -79,7 +79,7 @@ export class GamePanel {
     this.block = null
   }
 
-  /** 编辑器已关闭 / 插件卸载 */
+  /** The document was closed or the extension is shutting down */
   async forget() {
     await this.removeBlock()
     this.editor = null
@@ -91,9 +91,9 @@ export class GamePanel {
   }
 
   /**
-   * 判断这次文档变更是不是玩家敲进来的内容。
-   * 只有落在面板范围内（最后一行输入行之后）的单个字符、回车、退格才算游戏输入，
-   * 其他地方用户是在正常写代码，一律不碰。
+   * Decide whether this document change is player input.
+   * Only a character, Enter or Backspace inside the panel area counts; anything else is the user
+   * writing code and must be left completely alone.
    */
   classifyChange(event: vscode.TextDocumentChangeEvent): PanelChange | null {
     const editor = this.editor
@@ -114,11 +114,11 @@ export class GamePanel {
     const blockEnd = block.offset + block.text.length + this.pendingInside
     const eolLength = document.eol === vscode.EndOfLine.CRLF ? 2 : 1
     const inputLineEnd = blockEnd - (this.trailingBreak ? eolLength : 0)
-    // 上一次渲染还没落地时，光标会停在已敲字符的末尾
+    // While a render is still in flight the caret sits at the end of the characters typed so far
     const pendingEnd = this.pendingStart === null ? null : this.pendingStart + this.pendingTyped.length
     const acceptUntil = pendingEnd === null ? inputLineEnd : Math.max(pendingEnd, inputLineEnd)
 
-    // 面板上方改动（用户写代码）：平移锚点，保持面板范围有效
+    // Above the panel: the user is editing code, keep the block offsets in sync and stay out of the way
     if (to <= blockStart) {
       const delta = change.text.length - change.rangeLength
       this.block = { offset: blockStart + delta, text: block.text }
@@ -128,19 +128,19 @@ export class GamePanel {
       return null
     }
 
-    // 面板下方/之后：用户自己的代码，不接管
+    // Below or after the panel: the user's own code, never take it over
     if (from > acceptUntil || from < blockStart) {
       return null
     }
 
     if (change.text.length > 0) {
       if (change.text.includes('\n')) {
-        // 回车（可能带回自动缩进）提交指令，插入的换行同样要清掉
+        // Enter (possibly together with auto-indent) submits the command; the newline must go away too
         if (from >= blockEnd) {
           this.pendingStart = from
           this.pendingTyped = change.text
         } else {
-          // 落在块内（面板末尾自带换行的情况），渲染整块替换时顺带清掉
+          // Inserted inside the block, so the whole-block replacement swallows it
           this.pendingStart = null
           this.pendingTyped = ''
           this.pendingInside += change.text.length
@@ -148,7 +148,7 @@ export class GamePanel {
         return { type: 'submit' }
       }
       if (from >= blockEnd) {
-        // 落在块尾之后：记下来，等下一次渲染一起删掉
+        // After the block end: remember it so the next render deletes it
         const continues = this.pendingStart !== null && from === pendingEnd
         if (!continues) {
           this.pendingStart = from
@@ -156,13 +156,13 @@ export class GamePanel {
         }
         this.pendingTyped += change.text
       } else {
-        // 落在输入行里：块在文档里变长了，渲染时要把这段一起换掉
+        // Inside the input line: the block grew in the document, so include it in the replacement
         this.pendingInside += change.text.length
       }
       return { type: 'chars', text: change.text }
     }
 
-    // 退格：只有在没有待清理字符时才处理，避免错位
+    // Backspace: only when nothing is waiting to be cleaned up, otherwise the offsets get out of sync
     if (
       change.rangeLength === 1 &&
       this.pendingTyped === '' &&
@@ -175,7 +175,7 @@ export class GamePanel {
     return null
   }
 
-  /** 保存前把面板摘掉，返回给 onWillSaveTextDocument 的删除操作 */
+  /** Detach the panel for onWillSaveTextDocument and hand back the deletion */
   beforeSave(document: vscode.TextDocument): Promise<readonly vscode.TextEdit[]> {
     if (!this.block || !this.ownsDocument(document)) {
       return Promise.resolve([])
@@ -197,7 +197,7 @@ export class GamePanel {
     })
   }
 
-  /** 保存完成后按原位置插回面板 */
+  /** Put the panel back in place once the save finished */
   afterSave(document: vscode.TextDocument): Promise<void> {
     if (this.savePendingUri !== document.uri.toString()) {
       return Promise.resolve()
@@ -220,7 +220,7 @@ export class GamePanel {
         }
       })
       .catch((error: unknown) => {
-        console.error('[editor-dungeon] 更新文档面板失败', error)
+        console.error('[editor-dungeon] failed to update the document panel', error)
       })
     return this.queue
   }
@@ -239,7 +239,7 @@ export class GamePanel {
     const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n'
     const text = body === null ? '' : body.replace(/\r?\n/g, eol) + (this.trailingBreak ? eol : '')
 
-    // 面板丢了（被撤销、文档被替换）时退回锚点，坐标统一夹在文档范围内
+    // If the block is gone (undone, document replaced) fall back to the anchor, clamped to the document
     const anchor = current ? current.offset : this.anchorOffset ?? document.offsetAt(this.insertPosition(document))
     const start = document.offsetAt(this.toRange(document, anchor, anchor).start)
     const oldLength = current ? current.text.length : 0
@@ -253,7 +253,7 @@ export class GamePanel {
       this.pendingTyped = ''
     }
     if (pending && pending.start < oldEnd) {
-      // 与整块替换重叠的部分会被一并覆盖掉，不需要单独删除
+      // Whatever overlaps the block replacement is already covered, no separate delete needed
       pending = pending.end <= oldEnd ? null : { start: oldEnd, end: pending.end }
     }
     const pendingRange = pending && pending.end > pending.start ? this.toRange(document, pending.start, pending.end) : null
@@ -277,7 +277,7 @@ export class GamePanel {
       return
     }
 
-    // 文档里的待清理按键已经随这次编辑一起删掉了
+    // The stray characters left in the document went away with this edit
     this.pendingStart = null
     this.pendingTyped = ''
     this.pendingInside = 0
@@ -292,7 +292,7 @@ export class GamePanel {
     this.moveCaret(editor, start + text.length - (this.trailingBreak ? eol.length : 0))
   }
 
-  /** 面板整块被用户删掉或文档被替换时，下一次渲染从光标处重新插入 */
+  /** The block was deleted or the document replaced, so the next render starts again from the caret */
   private insertPosition(document: vscode.TextDocument) {
     const editor = this.editor
     if (editor && editor.document === document && vscode.window.activeTextEditor === editor) {
@@ -346,7 +346,7 @@ export class GamePanel {
     if (await run()) {
       return true
     }
-    // 偶发的编辑冲突重试一次，仍失败就等下一次按键再渲染
+    // Retry once for the occasional rejected edit, otherwise wait for the next keystroke
     return run()
   }
 
@@ -370,7 +370,7 @@ export class GamePanel {
     if (applied) {
       return
     }
-    // 编辑器不可见时 editor.edit 会失败，改用 WorkspaceEdit
+    // editor.edit() fails on hidden editors, fall back to a WorkspaceEdit
     const workspaceEdit = new vscode.WorkspaceEdit()
     workspaceEdit.delete(document.uri, range)
     await vscode.workspace.applyEdit(workspaceEdit)

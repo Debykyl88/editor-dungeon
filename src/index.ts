@@ -39,7 +39,7 @@ export function activate(context: vscode.ExtensionContext) {
         return
       }
       if (!vscode.window.activeTextEditor) {
-        vscode.window.showWarningMessage('请先打开一个文本文件，再开始游戏。')
+        vscode.window.showWarningMessage('Open a text file first to start the game.')
         return
       }
       running = true
@@ -73,7 +73,7 @@ export function activate(context: vscode.ExtensionContext) {
       }
     }),
 
-    // 核心：玩家敲进文档的字符在这里被读出来当游戏输入
+    // The whole trick: characters the player typed into the document are read back as game input
     vscode.workspace.onDidChangeTextDocument((event) => {
       if (!running || hidden || gamePanel.isInternalEdit) {
         return
@@ -101,7 +101,7 @@ export function activate(context: vscode.ExtensionContext) {
       render()
     }),
 
-    // 保存时摘掉面板，保存完再插回，避免把画面写进源码
+    // Detach the panel while saving and put it back afterwards, so the file stays clean
     vscode.workspace.onWillSaveTextDocument((event) => {
       if (!running || hidden || !removeOnSave() || !gamePanel.ownsDocument(event.document)) {
         return

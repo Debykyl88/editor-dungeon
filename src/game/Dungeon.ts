@@ -13,8 +13,8 @@ export class Dungeon {
   constructor(seed = Date.now()) {
     this.seed = seed >>> 0 || 1
     this.state = this.createState()
-    this.push('你推开沉重的石门，走进了余烬地牢。')
-    this.push('输入 help 查看指令，输入 go n 出发。')
+    this.push('You push the heavy stone door open and step into the Ember Dungeon.')
+    this.push('Type help for the command list, or go n to set off.')
   }
 
   get attackPower(): number {
@@ -27,11 +27,11 @@ export class Dungeon {
 
   restart() {
     this.state = this.createState()
-    this.push('你推开沉重的石门，又一次走进余烬地牢。')
-    this.push('输入 help 查看指令，输入 go n 出发。')
+    this.push('You push the heavy stone door open and enter the Ember Dungeon again.')
+    this.push('Type help for the command list, or go n to set off.')
   }
 
-  /** 执行一条指令，结果写进日志 */
+  /** Run one command and append the outcome to the log */
   execute(raw: string) {
     const text = raw.trim()
     const state = this.state
@@ -40,14 +40,14 @@ export class Dungeon {
       if (this.isRestart(text)) {
         this.restart()
       } else {
-        this.push('冒险已经结束，输入 restart 再来一局。')
+        this.push('The adventure is over. Type restart for another run.')
       }
       return
     }
 
     state.turns += 1
     if (!text) {
-      this.push('先输入指令，再按回车执行。')
+      this.push('Type a command first, then press Enter.')
       return
     }
 
@@ -69,7 +69,7 @@ export class Dungeon {
       case '前往': {
         const dir = DIR_ALIASES[arg] ?? DIR_ALIASES[arg.charAt(0)]
         if (!dir) {
-          this.push('要去哪里？用法：go n / go s / go e / go w')
+          this.push('Where to? Usage: go n / go s / go e / go w')
           return
         }
         this.move(dir)
@@ -104,7 +104,7 @@ export class Dungeon {
       case 'status':
       case 'st':
       case '状态':
-        this.push(`生命 ${state.hp}/${state.maxHp}，攻击 ${this.attackPower}，防御 ${state.def}，金币 ${state.gold}。`)
+        this.push(`HP ${state.hp}/${state.maxHp}, ATK ${this.attackPower}, DEF ${state.def}, gold ${state.gold}.`)
         return
       case 'restart':
       case 'new':
@@ -116,10 +116,10 @@ export class Dungeon {
       case 'h':
       case '?':
       case '帮助':
-        this.push('指令：go <方向> 移动，attack 攻击，flee 逃跑，use 喝药，look 观察，status 状态。')
+        this.push('Commands: go <dir> to move, attack, flee, use, look, status, restart.')
         return
       default:
-        this.push(`看不懂的指令：${text}（输入 help 查看可用指令）`)
+        this.push(`Unknown command: ${text} (type help for the list)`)
     }
   }
 
@@ -157,9 +157,9 @@ export class Dungeon {
 
   private describeRoom() {
     const room = this.room
-    this.push(`【${room.name}】${room.desc.join('')}`)
+    this.push(`[${room.name}] ${room.desc.join(' ')}`)
     if (this.state.monster) {
-      this.push(`${this.state.monster.spec.name}正挡在你面前。`)
+      this.push(`The ${this.state.monster.spec.name} is still in front of you.`)
     }
   }
 
@@ -167,16 +167,16 @@ export class Dungeon {
     const state = this.state
     const room = this.room
     if (state.monster) {
-      this.push(`${state.monster.spec.name}挡住了去路，先解决它！`)
+      this.push(`The ${state.monster.spec.name} blocks the way. Deal with it first!`)
       return
     }
     const target = room.exits[dir]
     if (!target) {
-      this.push(`${DIRECTION_LABEL[dir]}面只有冰冷的石墙。`)
+      this.push(`There is only cold stone to the ${DIRECTION_LABEL[dir]}.`)
       return
     }
     if (room.requiresKey === dir && !state.hasKey) {
-      this.push('北面的铁门被一把旧锁扣着，你还需要一把钥匙。')
+      this.push('The north door is held by an old lock. You still need a key.')
       return
     }
     state.previousRoomId = room.id
@@ -187,7 +187,7 @@ export class Dungeon {
     const state = this.state
     const room = ROOMS[roomId]
     state.roomId = roomId
-    this.push(`你走进了${room.name}。`)
+    this.push(`You enter the ${room.name}.`)
 
     if (!state.looted[roomId] && room.items && room.items.length > 0) {
       state.looted[roomId] = true
@@ -196,7 +196,7 @@ export class Dungeon {
 
     if (room.monster && !state.cleared[roomId]) {
       state.monster = { spec: room.monster, hp: room.monster.hp }
-      this.push(`${room.monster.name}向你扑了过来！（生命 ${room.monster.hp}）`)
+      this.push(`A ${room.monster.name} lunges at you! (HP ${room.monster.hp})`)
     } else {
       state.monster = null
     }
@@ -207,15 +207,15 @@ export class Dungeon {
     switch (item.kind) {
       case 'potion':
         state.potions += 1
-        this.push(`你捡到了${item.name}。`)
+        this.push(`You pick up the ${item.name}.`)
         break
       case 'key':
         state.hasKey = true
-        this.push(`你捡到了${item.name}。`)
+        this.push(`You pick up the ${item.name}.`)
         break
       case 'weapon':
         state.hasSword = true
-        this.push(`你拾起了${item.name}，攻击提升 ${item.value ?? 5} 点。`)
+        this.push(`You take the ${item.name}. ATK +${item.value ?? 5}.`)
         break
     }
   }
@@ -224,12 +224,12 @@ export class Dungeon {
     const state = this.state
     const monster = state.monster
     if (!monster) {
-      this.push('这里没有可以攻击的目标。')
+      this.push('There is nothing to attack here.')
       return
     }
     const damage = Math.max(1, this.attackPower + this.roll(-2, 2))
     monster.hp = Math.max(0, monster.hp - damage)
-    this.push(`你击中${monster.spec.name}，造成 ${damage} 点伤害。`)
+    this.push(`You hit the ${monster.spec.name} for ${damage} damage.`)
 
     if (monster.hp <= 0) {
       this.defeat(monster.spec.name, monster.spec.gold ?? 4, monster.spec.boss === true)
@@ -243,10 +243,10 @@ export class Dungeon {
     state.monster = null
     state.cleared[state.roomId] = true
     state.gold += gold
-    this.push(`${name}倒下了，你获得 ${gold} 枚金币。`)
+    this.push(`The ${name} falls. You gain ${gold} gold.`)
     if (boss) {
       state.outcome = 'win'
-      this.push('地牢的诅咒散去了。你赢了！输入 restart 再来一局。')
+      this.push('The curse lifts. You win! Type restart to play again.')
     }
   }
 
@@ -258,43 +258,43 @@ export class Dungeon {
     }
     const damage = Math.max(1, monster.spec.atk - state.def + this.roll(-1, 1))
     state.hp = Math.max(0, state.hp - damage)
-    this.push(`${monster.spec.name}击中了你，你失去 ${damage} 点生命。`)
+    this.push(`The ${monster.spec.name} hits you for ${damage} damage.`)
     if (state.hp <= 0) {
       state.outcome = 'dead'
-      this.push('你倒在了冰冷的地面上。输入 restart 重新开始。')
+      this.push('You fall on the cold stone floor. Type restart to start over.')
     }
   }
 
   private flee() {
     const state = this.state
     if (!state.monster) {
-      this.push('这里没有需要逃跑的东西。')
+      this.push('There is nothing to run from here.')
       return
     }
     if (this.chance(FLEE_CHANCE)) {
       const back = state.previousRoomId ?? START_ROOM
-      this.push('你退出了战斗。')
+      this.push('You break away from the fight.')
       this.enter(back)
       return
     }
-    this.push('你没能逃掉！')
+    this.push('You fail to escape!')
     this.monsterTurn()
   }
 
   private usePotion() {
     const state = this.state
     if (state.potions <= 0) {
-      this.push('你没有药水了。')
+      this.push('You have no potions left.')
       return
     }
     if (state.hp >= state.maxHp) {
-      this.push('你毫发无伤，不需要喝药。')
+      this.push('You are unhurt. No need to drink.')
       return
     }
     state.potions -= 1
     const healed = Math.min(POTION_HEAL, state.maxHp - state.hp)
     state.hp += healed
-    this.push(`你喝下治疗药水，恢复了 ${healed} 点生命。`)
+    this.push(`You drink a Healing Potion and recover ${healed} HP.`)
     if (state.monster) {
       this.monsterTurn()
     }
@@ -308,7 +308,7 @@ export class Dungeon {
     return this.next() < probability
   }
 
-  /** xorshift32，保证同一 seed 下复现同样的战斗结果 */
+  /** xorshift32, so the same seed always replays the same fights */
   private next() {
     let x = this.seed | 0
     if (x === 0) {

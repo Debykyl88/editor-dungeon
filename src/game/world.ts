@@ -1,10 +1,10 @@
 import type { Direction, RoomSpec } from './types'
 
 export const DIRECTION_LABEL: Record<Direction, string> = {
-  n: '北',
-  s: '南',
-  e: '东',
-  w: '西',
+  n: 'north',
+  s: 'south',
+  e: 'east',
+  w: 'west',
 }
 
 export const DIR_ALIASES: Record<string, Direction> = {
@@ -29,53 +29,53 @@ export const DIR_ALIASES: Record<string, Direction> = {
 export const ROOMS: Record<string, RoomSpec> = {
   entrance: {
     id: 'entrance',
-    name: '石阶入口',
-    desc: ['冰冷的石阶通向上方的夜色，墙上的火把噼啪作响。', '往北是一段被黑暗吞没的走廊。'],
+    name: 'Stone Stair',
+    desc: ['Cold steps lead up to the night; torches crackle along the wall.', 'North, a corridor vanishes into the dark.'],
     exits: { n: 'corridor' },
   },
   corridor: {
     id: 'corridor',
-    name: '回音走廊',
-    desc: ['青苔爬满石墙，脚步声在走廊里来回碰撞。', '北面通往卫兵室，东面是一间废弃的酒窖。'],
+    name: 'Echo Corridor',
+    desc: ['Moss covers the stone and your steps bounce back at you.', 'The guardroom is north, a ruined cellar lies east.'],
     exits: { s: 'entrance', n: 'guardroom', e: 'cellar' },
   },
   cellar: {
     id: 'cellar',
-    name: '废弃酒窖',
-    desc: ['碎木桶堆在角落，空气里混着酒酸和霉味。', '墙缝里塞着还封着蜡的玻璃瓶和一串铁钥匙。'],
+    name: 'Ruined Cellar',
+    desc: ['Broken barrels rot in the corner, the air sour with old wine.', 'A wax-sealed bottle and a ring of iron keys sit in a crack.'],
     exits: { w: 'corridor' },
     items: [
-      { kind: 'potion', name: '治疗药水' },
-      { kind: 'key', name: '铁钥匙' },
+      { kind: 'potion', name: 'Healing Potion' },
+      { kind: 'key', name: 'Iron Key' },
     ],
   },
   guardroom: {
     id: 'guardroom',
-    name: '卫兵室',
-    desc: ['一具枯骨还套着锈蚀的铠甲，长矛斜靠在门边。', '北面的铁门被一把旧锁扣着，西面是军械库。'],
+    name: 'Guardroom',
+    desc: ['A skeleton still wears rusted armour, a spear leaning by the door.', 'The north door carries an old lock; the armoury is west.'],
     exits: { s: 'corridor', w: 'armory', n: 'crypt' },
     requiresKey: 'n',
-    monster: { name: '骷髅兵', hp: 18, atk: 5 },
+    monster: { name: 'Skeleton Guard', hp: 18, atk: 5 },
   },
   armory: {
     id: 'armory',
-    name: '军械库',
-    desc: ['架子上空空荡荡，只有角落还斜插着一把没生锈的长剑。'],
+    name: 'Armoury',
+    desc: ['The racks are empty, save for a longsword in the corner that never rusted.'],
     exits: { e: 'guardroom' },
-    items: [{ kind: 'weapon', name: '精钢长剑', value: 5 }],
+    items: [{ kind: 'weapon', name: 'Steel Longsword', value: 5 }],
   },
   crypt: {
     id: 'crypt',
-    name: '地下墓室',
-    desc: ['石棺沿墙排开，碑文早已被磨平。', '穹顶的石像忽然动了，北面就是王座大厅。'],
+    name: 'Crypt',
+    desc: ['Stone coffins line the walls, their inscriptions worn smooth.', 'Something above stirs. The throne hall lies north.'],
     exits: { s: 'guardroom', n: 'throne' },
-    monster: { name: '石像鬼', hp: 30, atk: 8 },
+    monster: { name: 'Gargoyle', hp: 30, atk: 8 },
   },
   throne: {
     id: 'throne',
-    name: '王座大厅',
-    desc: ['破碎的旗帜垂在王座两侧，一个披着黑甲的骑士缓缓起身。'],
+    name: 'Throne Hall',
+    desc: ['Torn banners hang beside the throne as a black-armoured knight rises.'],
     exits: { s: 'crypt' },
-    monster: { name: '深渊骑士', hp: 48, atk: 10, gold: 50, boss: true },
+    monster: { name: 'Abyss Knight', hp: 48, atk: 10, gold: 50, boss: true },
   },
 }

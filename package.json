@@ -1,9 +1,9 @@
 {
   "name": "editor-dungeon",
   "displayName": "Editor Dungeon",
-  "description": "在编辑器文档里运行的回合制文字冒险 RPG —— 直接敲字输入指令，画面渲染进文档",
+  "description": "A turn-based text-adventure RPG that runs inside your editor document — type commands straight into the file and the game draws itself around them",
   "version": "0.1.0",
-  "publisher": "local",
+  "publisher": "uuvccc",
   "license": "MIT",
   "engines": {
     "vscode": "^1.85.0"
@@ -12,10 +12,11 @@
     "Other"
   ],
   "keywords": [
-    "游戏",
-    "文字冒险",
-    "RPG",
-    "摸鱼"
+    "game",
+    "text adventure",
+    "rpg",
+    "dungeon",
+    "typing"
   ],
   "main": "./dist/index.js",
   "activationEvents": [
@@ -25,17 +26,17 @@
     "commands": [
       {
         "command": "editor-dungeon.start",
-        "title": "余烬地牢: 开始 / 结束",
+        "title": "Ember Dungeon: Start / Stop",
         "category": "Editor Dungeon"
       },
       {
         "command": "editor-dungeon.restart",
-        "title": "余烬地牢: 重新开始",
+        "title": "Ember Dungeon: Restart",
         "category": "Editor Dungeon"
       },
       {
         "command": "editor-dungeon.togglePanel",
-        "title": "余烬地牢: 隐藏 / 显示面板",
+        "title": "Ember Dungeon: Hide / Show Panel",
         "category": "Editor Dungeon"
       }
     ],
@@ -57,12 +58,12 @@
         "editor-dungeon.showHints": {
           "type": "boolean",
           "default": true,
-          "description": "在面板底部显示可用指令提示"
+          "description": "Show the command hints at the bottom of the panel"
         },
         "editor-dungeon.removeOnSave": {
           "type": "boolean",
           "default": true,
-          "description": "保存文件时先把面板从文档里摘掉，保存完成后自动恢复"
+          "description": "Remove the panel before saving and restore it afterwards"
         }
       }
     }

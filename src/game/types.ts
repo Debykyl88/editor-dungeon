@@ -7,7 +7,7 @@ export type Outcome = 'playing' | 'dead' | 'win'
 export interface ItemSpec {
   kind: ItemKind
   name: string
-  /** weapon 的攻击加成 */
+  /** Attack bonus granted by a weapon */
   value?: number
 }
 
@@ -22,10 +22,10 @@ export interface MonsterSpec {
 export interface RoomSpec {
   id: string
   name: string
-  /** 逐行的房间描述，控制每行长度避免在编辑器里折行 */
+  /** One entry per line, kept short so the panel never wraps in the editor */
   desc: string[]
   exits: Partial<Record<Direction, string>>
-  /** 需要钥匙才能通过的出口方向 */
+  /** Exit that needs the key */
   requiresKey?: Direction
   monster?: MonsterSpec
   items?: ItemSpec[]
@@ -51,8 +51,8 @@ export interface GameState {
   log: string[]
   turns: number
   outcome: Outcome
-  /** 已清空怪物的房间 */
+  /** Rooms whose monster is already dead */
   cleared: Record<string, boolean>
-  /** 已拾取过物品的房间 */
+  /** Rooms whose items were already taken */
   looted: Record<string, boolean>
 }
