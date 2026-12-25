@@ -8,3 +8,4 @@ tsconfig.json
 webpack.config.js
 .gitignore
 AGENTS.md
+package-lock.json

@@ -19,6 +19,14 @@
     "typing"
   ],
   "main": "./dist/index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uuvccc/editor-dungeon.git"
+  },
+  "bugs": {
+    "url": "https://github.com/uuvccc/editor-dungeon/issues"
+  },
+  "homepage": "https://github.com/uuvccc/editor-dungeon#readme",
   "activationEvents": [
     "onCommand:editor-dungeon.start"
   ],
