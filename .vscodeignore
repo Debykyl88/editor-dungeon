@@ -1,0 +1,10 @@
+.vscode/**
+src/**
+out/**
+node_modules/**
+**/*.map
+**/*.ts
+tsconfig.json
+webpack.config.js
+.gitignore
+AGENTS.md

@@ -1,0 +1,85 @@
+{
+  "name": "editor-dungeon",
+  "displayName": "Editor Dungeon",
+  "description": "在编辑器文档里运行的回合制文字冒险 RPG —— 直接敲字输入指令，画面渲染进文档",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "游戏",
+    "文字冒险",
+    "RPG",
+    "摸鱼"
+  ],
+  "main": "./dist/index.js",
+  "activationEvents": [
+    "onCommand:editor-dungeon.start"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "editor-dungeon.start",
+        "title": "余烬地牢: 开始 / 结束",
+        "category": "Editor Dungeon"
+      },
+      {
+        "command": "editor-dungeon.restart",
+        "title": "余烬地牢: 重新开始",
+        "category": "Editor Dungeon"
+      },
+      {
+        "command": "editor-dungeon.togglePanel",
+        "title": "余烬地牢: 隐藏 / 显示面板",
+        "category": "Editor Dungeon"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "editor-dungeon.start",
+        "key": "shift+alt+g",
+        "mac": "ctrl+shift+g"
+      },
+      {
+        "command": "editor-dungeon.togglePanel",
+        "key": "escape",
+        "when": "editorDungeonRunning"
+      }
+    ],
+    "configuration": {
+      "title": "Editor Dungeon",
+      "properties": {
+        "editor-dungeon.showHints": {
+          "type": "boolean",
+          "default": true,
+          "description": "在面板底部显示可用指令提示"
+        },
+        "editor-dungeon.removeOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "保存文件时先把面板从文档里摘掉，保存完成后自动恢复"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "webpack --mode production",
+    "compile": "webpack --mode development",
+    "watch": "webpack --mode development --watch",
+    "check": "tsc -p ./ --noEmit",
+    "smoke": "tsc -p ./ && node ./out/game/smoke.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "@types/vscode": "^1.85.0",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.4.5",
+    "webpack": "^5.91.0",
+    "webpack-cli": "^5.1.4"
+  }
+}
