@@ -1,7 +1,7 @@
 {
   "name": "editor-dungeon",
   "displayName": "Editor Dungeon",
-  "description": "A turn-based text-adventure RPG that runs inside your editor document — type commands straight into the file and the game draws itself around them",
+  "description": "A text-based shop-management sim that runs inside your editor document — type commands straight into the file and the shop redraws itself around them",
   "version": "0.1.1",
   "publisher": "uuvccc",
   "license": "MIT",
@@ -14,8 +14,8 @@
   "keywords": [
     "game",
     "text adventure",
-    "rpg",
-    "dungeon",
+    "shop sim",
+    "management",
     "typing"
   ],
   "main": "./dist/index.js",
@@ -35,30 +35,30 @@
     "commands": [
       {
         "command": "editor-dungeon.start",
-        "title": "Ember Dungeon: Start / Stop",
+        "title": "Ember Outpost: Start / Stop",
         "category": "Editor Dungeon"
       },
       {
         "command": "editor-dungeon.restart",
-        "title": "Ember Dungeon: Restart",
+        "title": "Ember Outpost: Restart",
         "category": "Editor Dungeon"
       },
       {
         "command": "editor-dungeon.togglePanel",
-        "title": "Ember Dungeon: Hide / Show Panel",
+        "title": "Ember Outpost: Hide / Show Panel",
         "category": "Editor Dungeon"
       },
       {
         "command": "editor-dungeon.checkUpdates",
-        "title": "Ember Dungeon: Check for Updates",
+        "title": "Ember Outpost: Check for Updates",
         "category": "Editor Dungeon"
       }
     ],
     "keybindings": [
       {
         "command": "editor-dungeon.start",
-        "key": "shift+alt+g",
-        "mac": "ctrl+shift+g"
+        "key": "ctrl+alt+g",
+        "mac": "cmd+alt+g"
       },
       {
         "command": "editor-dungeon.togglePanel",

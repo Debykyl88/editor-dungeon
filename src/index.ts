@@ -1,5 +1,5 @@
 import * as vscode from 'vscode'
-import { Dungeon } from './game/Dungeon'
+import { Outpost } from './game/Outpost'
 import { renderPanel } from './game/render'
 import { GamePanel } from './editor/GamePanel'
 import { registerUpdater } from './update/updater'
@@ -9,7 +9,7 @@ const MAX_INPUT = 40
 const CONFIG_SECTION = 'editor-dungeon'
 
 let panel: GamePanel | undefined
-let dungeon = new Dungeon()
+let outpost = new Outpost()
 let input = ''
 let running = false
 let hidden = false
@@ -27,7 +27,7 @@ export function activate(context: vscode.ExtensionContext) {
     if (!running || hidden) {
       return
     }
-    void gamePanel.renderPanel(renderPanel(dungeon.state, input, showHints()))
+    void gamePanel.renderPanel(renderPanel(outpost.state, input, showHints()))
   }
 
   const start = () => {
@@ -53,7 +53,7 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand('editor-dungeon.start', start),
     vscode.commands.registerCommand('editor-dungeon.restart', () => {
-      dungeon.restart()
+      outpost.restart()
       input = ''
       if (!running) {
         start()
@@ -95,7 +95,7 @@ export function activate(context: vscode.ExtensionContext) {
           input = input.slice(0, -1)
           break
         case 'submit':
-          dungeon.execute(input)
+          outpost.execute(input)
           input = ''
           break
       }

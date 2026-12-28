@@ -1,31 +1,33 @@
 # Editor Dungeon
 
-A turn-based text-adventure RPG that runs **inside your editor document**.
+A text-based **shop-management sim** that runs **inside your editor document**.
 
 No webview, no sidebar, no terminal. The game panel is plain text inserted into the file you are
 already editing, and it is redrawn every time you type. You play by typing commands into the
 document the way you would type code — the extension reads the characters back and answers them.
 
+You run the Ember Outpost, a supply stall at the bottom of a dungeon stair. Adventurers come down for
+potions, torches and rations; you buy wholesale, set the tags, open the counter, and try to bank
+enough gold to buy the deed before the rent eats you.
+
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Ember Dungeon                                     Turn 3
+ Ember Outpost                                 Day 3  2/8
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- HP   [████████████] 72/72  ATK 14  DEF 3  GOLD 0
- Bag  Healing Potion x1  Iron Key  Steel Longsword
+ Gold 268   Goal 1500   Rep [██████░░░░░░] 44
+ Rent 22/day   Upkeep 0   Shelf 8/good
+ Stock Potion 5  Torch 8  Ration 3
+ Price Potion 24  Torch 10  Ration 7
+ Today 6 sold   86 in   34 out
 
- ◇ Echo Corridor
-   Moss covers the stone and your steps bounce back at you.
-   The guardroom is north, a ruined cellar lies east.
-   Exits  north(n)  south(s)  east(e)
+ ◇ News: a caravan camps at the stair, wholesale goods are 20% cheaper.
+   Upgrades  Shelves
 
- ⚔ Skeleton Guard [████░░] 12/18
+  · 4 adventurers look over the counter.
+  · Sold 2 Healing Potion, 1 Torch Bundle for 58 gold.
 
-  · You enter the Echo Corridor.
-  · You hit the Skeleton Guard for 14 damage.
-  · The Skeleton Guard hits you for 2 damage.
-
- go <n|s|e|w>  look  attack  flee  use  status  restart
-> attack
+ open  buy <good> <n>  price <good> <n>  upgrade  close
+> buy potion 4
 ```
 
 ## How it works
@@ -57,7 +59,7 @@ npm run compile
 ```
 
 Then open the folder in VS Code and press `F5` to launch an Extension Development Host.
-Inside that window, open any text file and press `Shift+Alt+G` (`Ctrl+Shift+G` on macOS).
+Inside that window, open any text file and press `Ctrl+Alt+G` (`Cmd+Alt+G` on macOS).
 
 If you would rather build a package:
 
@@ -70,26 +72,41 @@ code --install-extension editor-dungeon-0.1.1.vsix
 
 | Action | How |
 | --- | --- |
-| Start / stop | `Shift+Alt+G` (`Ctrl+Shift+G` on macOS), or the command palette |
+| Start / stop (one key, both ways) | `Ctrl+Alt+G` (`Cmd+Alt+G` on macOS), or the command palette |
 | Submit a command | type it after `> ` and press `Enter` |
 | Fix a typo | `Backspace` |
-| Hide / show the panel | `Esc` while the game is running |
-| Restart the run | command palette → `Ember Dungeon: Restart` |
-| Check for a new version | command palette → `Ember Dungeon: Check for Updates` |
+| Hide / show the panel | `Esc` while the shop is running |
+| Restart the run | command palette → `Ember Outpost: Restart` |
+| Check for a new version | command palette → `Ember Outpost: Check for Updates` |
 
 | Command | Meaning |
 | --- | --- |
-| `go <n\|s\|e\|w>` or just `n` / `s` / `e` / `w` | move to the next room |
-| `attack` (`a`) | hit the monster in front of you |
-| `flee` (`f`) | try to break away — 40% chance |
-| `use` (`u`) | drink a healing potion |
-| `look` (`l`) | describe the current room again |
-| `status` (`st`) | show HP, ATK, DEF and gold |
+| `open` (`serve`, `trade`) | trade one slot of the day: adventurers walk in and buy |
+| `buy <good> <qty>` (`stock`) | restock from the caravan at today's wholesale price |
+| `price <good> <gold>` (`tag`) | retag a good, free of charge |
+| `upgrade` / `upgrade <name>` | list or install an upgrade |
+| `close` (`打烊`) | end the day early and settle the books |
+| `look` (`l`) | describe the shop and today's news |
+| `status` (`st`) | show the day, gold, reputation, stock and tags |
 | `help` (`h`) | list every command |
 | `restart` (`new`) | start a new run |
 
-The goal is the throne hall at the bottom of the dungeon. Seven rooms, three fights, one locked door
-and one longsword stand between you and the abyss knight.
+Goods are `potion`, `torch` and `ration`; the Chinese aliases `药水` / `火把` / `干粮` work too.
+
+### How a day works
+
+- A day has **8 slots**. `open`, `buy` and `upgrade` each spend one; `price`, `look`, `status`,
+  `help` and `restart` are free.
+- Every customer decides on their own: if the shelf is empty they leave angry, if your tag is above
+  what they are willing to pay they walk out, and reputation drops for both. Selling at or below the
+  fair price keeps the queue happy and reputation climbs.
+- Reputation brings more customers per opening, and more reputation means adventurers accept a
+  higher tag before they balk.
+- At the end of the day rent (which grows as the shop gets busier) and clerk upkeep are charged.
+  A shop that cannot pay them is boarded up — that is the losing ending.
+- Random overnight events — a cheap caravan, a storm, a rumour from the crypt, thieves, a bard,
+  a rival stall — change tomorrow's prices and crowd.
+- Bank **1500 gold** and you buy the deed to the stair: that is the winning ending.
 
 ### Settings
 
@@ -111,7 +128,7 @@ The extension updates itself from its own GitHub releases:
 - every request (release metadata and the VSIX itself) tries a direct connection first and falls
   back to the mirror prefixes in `editor-dungeon.update.mirrors`, so a blocked GitHub does not
   break the update;
-- `Ember Dungeon: Check for Updates` in the command palette runs the check on demand;
+- `Ember Outpost: Check for Updates` in the command palette runs the check on demand;
 - while running in the Extension Development Host the updater stays idle, so `F5` never replaces
   the code you are debugging.
 
@@ -132,9 +149,9 @@ The extension updates itself from its own GitHub releases:
 src/
   index.ts              extension entry: commands, context key, event wiring, input buffer
   editor/GamePanel.ts   document insertion/replacement engine (the delicate part)
-  game/Dungeon.ts       dungeon and combat logic, pure TypeScript with no vscode dependency
-  game/world.ts         room data and direction aliases
-  game/render.ts        renders a GameState into the panel text
+  game/Outpost.ts       shop logic: customers, pricing, upgrades, day settlement (pure TypeScript)
+  game/world.ts         goods, upgrades, events, goal and rent numbers
+  game/render.ts        renders a ShopState into the panel text
   game/types.ts         state and data types
   game/smoke.ts         logic smoke test, run through npm run smoke
   update/updater.ts     release check and self-update, with proxy mirrors as fallback
@@ -144,7 +161,7 @@ src/
 
 ```bash
 npm run check    # tsc --noEmit (strict)
-npm run smoke    # compile to out/ and play one full run through every assertion
+npm run smoke    # compile to out/ and trade a whole run through every assertion
 npm run compile  # webpack bundle to dist/index.js
 npm run watch    # incremental bundle while developing
 ```

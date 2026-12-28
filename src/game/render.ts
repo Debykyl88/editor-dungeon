@@ -1,9 +1,8 @@
-import { DIRECTION_LABEL, ROOMS } from './world'
-import type { Direction, GameState } from './types'
+import { capacityFor, GOODS, GOAL_GOLD, rentFor, SLOTS_PER_DAY, UPGRADES } from './world'
+import type { ShopState } from './types'
 
 const WIDTH = 58
-const HP_BAR = 12
-const MONSTER_BAR = 6
+const REP_BAR = 12
 
 function bar(value: number, max: number, size: number) {
   const ratio = max <= 0 ? 0 : value / max
@@ -11,18 +10,9 @@ function bar(value: number, max: number, size: number) {
   return '█'.repeat(filled) + '░'.repeat(size - filled)
 }
 
-function bagText(state: GameState) {
-  const bag: string[] = []
-  if (state.potions > 0) {
-    bag.push(`Healing Potion x${state.potions}`)
-  }
-  if (state.hasKey) {
-    bag.push('Iron Key')
-  }
-  if (state.hasSword) {
-    bag.push('Steel Longsword')
-  }
-  return bag.length > 0 ? bag.join('  ') : 'nothing'
+function upgradeText(state: ShopState) {
+  const owned = UPGRADES.filter((spec) => state.upgrades[spec.id]).map((spec) => spec.name)
+  return owned.length > 0 ? owned.join(', ') : 'none'
 }
 
 /**
@@ -30,34 +20,21 @@ function bagText(state: GameState) {
  * The last line is always `> input`: the caret is parked at the end of the block,
  * so whatever the player types lands right behind the input line.
  */
-export function renderPanel(state: GameState, input: string, showHints: boolean): string {
-  const room = ROOMS[state.roomId]
-  const turnText = `Turn ${state.turns}`
+export function renderPanel(state: ShopState, input: string, showHints: boolean): string {
+  const clock = `Day ${state.day}  ${state.slot}/${SLOTS_PER_DAY}`
   const lines: string[] = []
 
   lines.push('━'.repeat(WIDTH))
-  lines.push(`${' Ember Dungeon'.padEnd(WIDTH - turnText.length)}${turnText}`)
+  lines.push(`${' Ember Outpost'.padEnd(WIDTH - clock.length)}${clock}`)
   lines.push('━'.repeat(WIDTH))
-  lines.push(
-    ` HP   [${bar(state.hp, state.maxHp, HP_BAR)}] ${state.hp}/${state.maxHp}` +
-      `  ATK ${state.baseAtk + (state.hasSword ? 5 : 0)}  DEF ${state.def}  GOLD ${state.gold}`,
-  )
-  lines.push(` Bag  ${bagText(state)}`)
+  lines.push(` Gold ${state.gold}   Goal ${GOAL_GOLD}   Rep [${bar(state.reputation, 100, REP_BAR)}] ${state.reputation}`)
+  lines.push(` Rent ${rentFor(state.day)}/day   Upkeep ${state.upgrades.clerk ? 8 : 0}   Shelf ${capacityFor(state.upgrades)}/good`)
+  lines.push(` Stock ${GOODS.map((good) => `${good.short} ${state.stock[good.id]}`).join('  ')}`)
+  lines.push(` Price ${GOODS.map((good) => `${good.short} ${state.price[good.id]}`).join('  ')}`)
+  lines.push(` Today ${state.soldToday} sold   ${state.revenueToday} in   ${state.spentToday} out`)
   lines.push('')
-  lines.push(` ◇ ${room.name}`)
-  room.desc.forEach((line) => lines.push(`   ${line}`))
-  const exits = Object.keys(room.exits) as Direction[]
-  if (exits.length > 0) {
-    lines.push(`   Exits  ${exits.map((dir) => `${DIRECTION_LABEL[dir]}(${dir})`).join('  ')}`)
-  }
-
-  const monster = state.monster
-  if (monster) {
-    lines.push('')
-    lines.push(
-      ` ⚔ ${monster.spec.name} [${bar(monster.hp, monster.spec.hp, MONSTER_BAR)}] ${monster.hp}/${monster.spec.hp}`,
-    )
-  }
+  lines.push(` ◇ ${state.news}`)
+  lines.push(`   Upgrades  ${upgradeText(state)}`)
 
   if (state.log.length > 0) {
     lines.push('')
@@ -66,15 +43,15 @@ export function renderPanel(state: GameState, input: string, showHints: boolean)
 
   if (state.outcome === 'win') {
     lines.push('')
-    lines.push(' ★ The dungeon falls silent. You walk out with the loot.')
-  } else if (state.outcome === 'dead') {
+    lines.push(' ★ You sell the stall and retire with a full purse.')
+  } else if (state.outcome === 'bankrupt') {
     lines.push('')
-    lines.push(' ✝ Your adventure ends here.')
+    lines.push(' ✗ The stall is boarded up and the stair keeps its gold.')
   }
 
   if (showHints) {
     lines.push('')
-    lines.push(' go <n|s|e|w>  look  attack  flee  use  status  restart')
+    lines.push(' open  buy <good> <n>  price <good> <n>  upgrade  close')
   }
   lines.push(`> ${input}`)
 

@@ -1,5 +1,6 @@
-import { Dungeon } from './Dungeon'
+import { Outpost } from './Outpost'
 import { renderPanel } from './render'
+import { GOODS, GOAL_GOLD, START_GOLD } from './world'
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -7,80 +8,118 @@ function assert(condition: boolean, message: string) {
   }
 }
 
-function fight(game: Dungeon, label: string) {
+function logOf(shop: Outpost) {
+  return shop.state.log.join(' | ')
+}
+
+function freshShop(seed: number) {
+  return new Outpost(seed)
+}
+
+/** Buy at wholesale, tag every good at its fair price, then trade out the day */
+function runDay(shop: Outpost) {
+  const day = shop.state.day
+  GOODS.forEach((good) => {
+    shop.execute(`price ${good.id} ${good.fair}`)
+    shop.execute(`buy ${good.id} ${shop.capacity}`)
+  })
   let guard = 0
-  while (game.state.monster && guard < 100) {
-    game.execute('attack')
+  while (shop.state.outcome === 'playing' && shop.state.day === day && guard < 20) {
+    shop.execute('open')
     guard += 1
   }
-  assert(game.state.outcome !== 'dead', `${label}: the adventurer must survive the fight`)
-  assert(game.state.monster === null, `${label}: the monster must be gone`)
 }
 
-const game = new Dungeon(20261225)
+const shop = freshShop(20261225)
 
-// Entrance -> corridor -> guardroom
-game.execute('go n')
-assert(game.state.roomId === 'corridor', 'go n should reach the corridor')
-game.execute('go n')
-assert(game.state.roomId === 'guardroom', 'go n should reach the guardroom')
-assert(game.state.monster?.spec.name === 'Skeleton Guard', 'the guardroom should hold a Skeleton Guard')
+// A new shop opens with a purse and an empty shelf
+assert(shop.state.day === 1 && shop.state.slot === 0, 'a new shop starts on day 1, slot 0')
+assert(shop.state.gold === START_GOLD, 'a new shop opens with the starting purse')
 
-// A living monster blocks the way
-game.execute('go s')
-assert(game.state.roomId === 'guardroom', 'you cannot leave while the monster is alive')
+// Buying stock costs wholesale gold and one slot
+shop.execute('buy potion 4')
+assert(shop.state.stock.potion === 4, 'buy should stock the shelf')
+assert(shop.state.gold === START_GOLD - 40, 'buy should charge the wholesale price')
+assert(shop.state.slot === 1, 'buying spends one slot of the day')
 
-fight(game, 'Skeleton Guard')
+// Retagging a good is free
+shop.execute('price potion 24')
+assert(shop.state.price.potion === 24, 'price should retag the good')
+assert(shop.state.slot === 1, 'pricing does not spend a slot')
 
-// The north door stays locked without the key
-game.execute('go n')
-assert(game.state.roomId === 'guardroom', 'the locked door must not open without the key')
+// Greedy prices sell nothing
+shop.execute('price potion 500')
+const goldBefore = shop.state.gold
+const stockBefore = shop.state.stock.potion
+shop.execute('open')
+assert(shop.state.gold === goldBefore, 'nobody pays 500 gold for a potion')
+assert(shop.state.stock.potion === stockBefore, 'greedy pricing leaves the shelf untouched')
+assert(logOf(shop).includes('balked'), 'greedy pricing must be reported')
 
-// The armoury holds a sword
-game.execute('go w')
-assert(game.state.roomId === 'armory', 'go w should reach the armoury')
-assert(game.state.hasSword, 'the armoury should hold the longsword')
-assert(game.attackPower === game.state.baseAtk + 5, 'the longsword should add 5 ATK')
+// A fair price moves stock
+shop.execute('price potion 18')
+shop.execute('open')
+assert(shop.state.stock.potion < stockBefore, 'a fair price should move stock')
+assert(shop.state.gold > goldBefore, 'selling should bring gold in')
+assert(shop.state.revenueToday > 0, 'revenue should be tracked for the day')
 
-// Back to the corridor, then the cellar for potion and key
-game.execute('go e')
-game.execute('go s')
-game.execute('go e')
-assert(game.state.roomId === 'cellar', 'go e should reach the cellar')
-assert(game.state.hasKey, 'the cellar should hold the iron key')
-assert(game.state.potions === 1, 'the cellar should hold one potion')
+// Empty shelves are reported, and an empty day costs reputation
+shop.state.stock.potion = 0
+shop.state.stock.torch = 0
+shop.state.stock.ration = 0
+shop.execute('open')
+assert(logOf(shop).includes('shelf was empty'), 'empty shelves must be reported')
 
-// Back to the guardroom, now the key opens the north door
-game.execute('go w')
-game.execute('go n')
-game.execute('go n')
-assert(game.state.roomId === 'crypt', 'the key should open the way into the crypt')
-fight(game, 'Gargoyle')
+// Closing the day pays the rent and rolls the calendar
+const dayBefore = shop.state.day
+const rentBefore = shop.rent
+shop.execute('close')
+assert(shop.state.day === dayBefore + 1, 'closing the day advances the calendar')
+assert(shop.state.slot === 0, 'a new day starts at slot 0')
+assert(shop.state.soldToday === 0, 'daily counters reset at dawn')
+assert(logOf(shop).includes(`cost ${rentBefore} gold`), 'day settlement must charge the rent')
 
-// Drinking a potion heals
-if (game.state.hp < game.state.maxHp) {
-  const before = game.state.hp
-  game.execute('use')
-  assert(game.state.hp > before, 'a potion should restore HP')
-}
+// Upgrades need gold, then they stick
+shop.state.gold = 10
+shop.execute('upgrade shelves')
+assert(shop.state.upgrades.shelves !== true, 'an upgrade must be paid for')
+shop.state.gold = 60
+shop.execute('upgrade shelves')
+assert(shop.state.upgrades.shelves === true, 'gold should buy the shelves')
+assert(shop.capacity === 14, 'shelves should raise the shelf space')
 
-// Final boss
-game.execute('go n')
-assert(game.state.roomId === 'throne', 'go n should reach the throne hall')
-fight(game, 'Abyss Knight')
-assert(game.state.outcome === 'win', 'defeating the Abyss Knight should win the run')
-
-// Restart
-game.execute('restart')
-assert(game.state.outcome === 'playing', 'restart should reset the outcome')
-assert(game.state.roomId === 'entrance', 'restart should send you back to the entrance')
-assert(game.state.hp === game.state.maxHp, 'restart should refill HP')
+// Unpaid rent ends the run
+const poor = freshShop(99)
+poor.state.gold = 0
+poor.execute('close')
+assert(poor.state.outcome === 'bankrupt', 'unpaid rent must end the run')
+poor.execute('open')
+assert(logOf(poor).includes('done for this run'), 'a finished run must refuse commands')
+poor.execute('restart')
+assert(poor.state.outcome === 'playing', 'restart should reopen the shop')
+assert(poor.state.day === 1, 'restart should return to day 1')
+assert(poor.state.gold === START_GOLD, 'restart should refill the purse')
 
 // Command handling
-game.execute('foo')
-assert(game.state.log[game.state.log.length - 1].includes('Unknown command'), 'unknown commands should be reported')
-game.execute('help')
-assert(game.state.log[game.state.log.length - 1].includes('Commands:'), 'help should print the command list')
+const probe = freshShop(7)
+probe.execute('foo')
+assert(logOf(probe).includes('Unknown command'), 'unknown commands must be reported')
+probe.execute('help')
+assert(logOf(probe).includes('Commands:'), 'help should print the command list')
+probe.execute('buy nonsense 2')
+assert(logOf(probe).includes('Buy what?'), 'an unknown good must be rejected')
+probe.execute('price potion 0')
+assert(logOf(probe).includes('above 0'), 'a zero price must be rejected')
 
-console.log('Smoke test passed\n')
-console.log(renderPanel(game.state, 'go n', true))
+// A full run: buy at wholesale, sell at a fair price, bank the goal
+const merchant = freshShop(20261225)
+let days = 0
+while (merchant.state.outcome === 'playing' && days < 60) {
+  runDay(merchant)
+  days += 1
+}
+assert(merchant.state.outcome === 'win', 'a fair-trading shop should reach the goal')
+assert(merchant.state.gold >= GOAL_GOLD, 'the win needs the goal banked')
+
+console.log(`Smoke test passed after ${days} in-game days\n`)
+console.log(renderPanel(merchant.state, 'buy potion 4', true))

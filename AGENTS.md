@@ -4,7 +4,7 @@
 
 ## 项目是什么
 
-`editor-dungeon` 是一个 VS Code 扩展：在编辑器**文档里**跑一局回合制文字冒险 RPG「Ember Dungeon」。
+`editor-dungeon` 是一个 VS Code 扩展：在编辑器**文档里**经营一家地下城补给站「Ember Outpost」——文字模拟经营，没有战斗。
 
 它不是 Webview，也不是面板，而是把游戏画面当作文本直接**插入并实时替换**在当前打开的文档里。玩家不按快捷键，而是像正常打字一样把指令敲进文档，扩展读出这些字符、判定、再把整块画面重绘一次。
 
@@ -15,12 +15,12 @@
 ```bash
 npm install          # 安装依赖
 npm run check        # tsc --noEmit，strict 类型检查（提交前必须通过）
-npm run smoke        # 编译到 out/ 并跑游戏逻辑冒烟测试（一条完整通关路径）
+npm run smoke        # 编译到 out/ 并跑游戏逻辑冒烟测试（含一条完整盈利通关路径）
 npm run compile      # webpack 打包到 dist/index.js
 npm run watch        # 开发时增量打包
 ```
 
-调试：在 VS Code 里对本仓库按 `F5`（`.vscode/launch.json` 会先执行 `npm run compile`），在扩展宿主里打开任意文本文件，按 `Shift+Alt+G` 开始。
+调试：在 VS Code 里对本仓库按 `F5`（`.vscode/launch.json` 会先执行 `npm run compile`），在扩展宿主里打开任意文本文件，按 `Ctrl+Alt+G` 开始 / 结束（同一个键开关）。
 
 改完代码至少要做到：`npm run check` 通过、`npm run smoke` 通过、`npm run compile` 成功；动过 `GamePanel.ts` 的话，还要在扩展宿主里手工走一遍「开始 → 敲指令 → 回车 → 退格 → 保存 → 结束」并确认文档被逐字还原。
 
@@ -30,9 +30,9 @@ npm run watch        # 开发时增量打包
 src/
   index.ts              # 扩展入口：命令、上下文键、事件装配、输入缓冲
   editor/GamePanel.ts   # 文档插入/替换引擎（核心，谨慎修改）
-  game/Dungeon.ts       # 地牢与战斗逻辑（纯 TS，不依赖 vscode）
-  game/world.ts         # 房间数据、方向别名
-  game/render.ts        # 把 GameState 渲染成面板文本
+  game/Outpost.ts       # 经营、客流、定价、日结算（纯 TS，不依赖 vscode）
+  game/world.ts         # 商品、升级、事件、目标金额与租金等数值表
+  game/render.ts        # 把 ShopState 渲染成面板文本
   game/types.ts         # 状态与数据结构类型
   game/smoke.ts         # 逻辑冒烟测试（被 npm run smoke 执行，不进打包产物）
   update/updater.ts     # GitHub release 检查与自更新，直连失败时走镜像前缀
@@ -64,11 +64,13 @@ out/                    # tsc 产物，仅供 smoke 使用（git 忽略）
 
 ## 游戏逻辑约定
 
-- `Dungeon` 与 `world` / `types` **不允许 import `vscode`**，保证逻辑可以脱离编辑器直接跑测试。
-- 随机数走 `Dungeon` 内部的 xorshift32，同一 `seed` 必须复现同样结果；不要在游戏逻辑里用 `Math.random()`。
-- 指令解析集中在 `Dungeon.execute()`，新增指令时同时补英文说明与中文别名（中文别名只是输入快捷方式，不算界面文案），并保持 `help` 文案与 `render.ts` 底部提示行一致。
-- 房间描述 `desc` 是**逐行数组**，每行控制在约 60 个字符以内，避免在编辑器里折行破坏版面对齐。
-- 调整血量 / 攻击等数值后，必须同步更新 `src/game/smoke.ts` 里对应的断言（它跑的是完整通关路径，数值改崩会直接失败）。
+- `Outpost` 与 `world` / `types` **不允许 import `vscode`**，保证逻辑可以脱离编辑器直接跑测试。
+- 随机数走 `Outpost` 内部的 xorshift32，同一 `seed` 必须复现同样结果；不要在游戏逻辑里用 `Math.random()`。
+- 指令解析集中在 `Outpost.execute()`，新增指令时同时补英文说明与中文别名（中文别名只是输入快捷方式，不算界面文案），并保持 `help` 文案与 `render.ts` 底部提示行一致。
+- 时间模型是「一条动作指令 = 一个时段」：`open` / `buy` / `upgrade` 走 `spendSlot()`，`look` / `status` / `price` / `help` 免费。时段用满自动 `settleDay()`，不要在别处再手动结算。
+- 客流、定价容忍度、租金、库存上限等数值全部集中在 `world.ts`（`GOAL_GOLD` / `rentFor` / `capacityFor` / `GOODS` / `UPGRADES` / `EVENTS`），不要在 `Outpost.ts` 里散落魔法数字；`render.ts` 需要用到这些值时也要从 `world.ts` 取，避免面板和实际逻辑对不上。
+- 面板宽度是 58 个字符（`render.ts` 的 `WIDTH`），新增文案每行控制在 58 个字符以内，避免在编辑器里折行破坏版面对齐。
+- 调整目标金额、商品成本 / 公道价、租金、客流等数值后，必须同步更新 `src/game/smoke.ts` 里对应的断言（末尾那段策略循环会一直经营到赚钱通关，数值改崩会直接失败）。
 
 ## 代码风格
 

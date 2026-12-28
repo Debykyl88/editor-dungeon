@@ -1,81 +1,138 @@
-import type { Direction, RoomSpec } from './types'
+import type { GoodId, GoodSpec, ShopEvent, UpgradeSpec } from './types'
 
-export const DIRECTION_LABEL: Record<Direction, string> = {
-  n: 'north',
-  s: 'south',
-  e: 'east',
-  w: 'west',
+/** One command spends one slot; a day has this many */
+export const SLOTS_PER_DAY = 8
+
+/** Bank this much gold and you retire */
+export const GOAL_GOLD = 1500
+
+/** Gold the Ember Outpost opens with */
+export const START_GOLD = 100
+
+/** Shelf space per good before upgrades */
+export const BASE_CAPACITY = 8
+
+const SHELF_BONUS = 6
+const RENT_BASE = 18
+const RENT_STEP = 2
+const RENT_CAP = 44
+
+/** Rent grows as the outpost attracts more of the dungeon crowd */
+export function rentFor(day: number) {
+  return Math.min(RENT_CAP, RENT_BASE + RENT_STEP * (day - 1))
 }
 
-export const DIR_ALIASES: Record<string, Direction> = {
-  n: 'n',
-  north: 'n',
-  北: 'n',
-  up: 'n',
-  s: 's',
-  south: 's',
-  南: 's',
-  down: 's',
-  e: 'e',
-  east: 'e',
-  东: 'e',
-  right: 'e',
-  w: 'w',
-  west: 'w',
-  西: 'w',
-  left: 'w',
+export function capacityFor(upgrades: Partial<Record<string, boolean>>) {
+  return BASE_CAPACITY + (upgrades.shelves ? SHELF_BONUS : 0)
 }
 
-export const ROOMS: Record<string, RoomSpec> = {
-  entrance: {
-    id: 'entrance',
-    name: 'Stone Stair',
-    desc: ['Cold steps lead up to the night; torches crackle along the wall.', 'North, a corridor vanishes into the dark.'],
-    exits: { n: 'corridor' },
+export const GOODS: GoodSpec[] = [
+  {
+    id: 'potion',
+    name: 'Healing Potion',
+    short: 'Potion',
+    cost: 10,
+    fair: 24,
+    weight: 5,
   },
-  corridor: {
-    id: 'corridor',
-    name: 'Echo Corridor',
-    desc: ['Moss covers the stone and your steps bounce back at you.', 'The guardroom is north, a ruined cellar lies east.'],
-    exits: { s: 'entrance', n: 'guardroom', e: 'cellar' },
+  {
+    id: 'torch',
+    name: 'Torch Bundle',
+    short: 'Torch',
+    cost: 4,
+    fair: 10,
+    weight: 3,
   },
-  cellar: {
-    id: 'cellar',
-    name: 'Ruined Cellar',
-    desc: ['Broken barrels rot in the corner, the air sour with old wine.', 'A wax-sealed bottle and a ring of iron keys sit in a crack.'],
-    exits: { w: 'corridor' },
-    items: [
-      { kind: 'potion', name: 'Healing Potion' },
-      { kind: 'key', name: 'Iron Key' },
-    ],
+  {
+    id: 'ration',
+    name: 'Trail Ration',
+    short: 'Ration',
+    cost: 3,
+    fair: 7,
+    weight: 2,
   },
-  guardroom: {
-    id: 'guardroom',
-    name: 'Guardroom',
-    desc: ['A skeleton still wears rusted armour, a spear leaning by the door.', 'The north door carries an old lock; the armoury is west.'],
-    exits: { s: 'corridor', w: 'armory', n: 'crypt' },
-    requiresKey: 'n',
-    monster: { name: 'Skeleton Guard', hp: 18, atk: 5 },
-  },
-  armory: {
-    id: 'armory',
-    name: 'Armoury',
-    desc: ['The racks are empty, save for a longsword in the corner that never rusted.'],
-    exits: { e: 'guardroom' },
-    items: [{ kind: 'weapon', name: 'Steel Longsword', value: 5 }],
-  },
-  crypt: {
-    id: 'crypt',
-    name: 'Crypt',
-    desc: ['Stone coffins line the walls, their inscriptions worn smooth.', 'Something above stirs. The throne hall lies north.'],
-    exits: { s: 'guardroom', n: 'throne' },
-    monster: { name: 'Gargoyle', hp: 30, atk: 8 },
-  },
-  throne: {
-    id: 'throne',
-    name: 'Throne Hall',
-    desc: ['Torn banners hang beside the throne as a black-armoured knight rises.'],
-    exits: { s: 'crypt' },
-    monster: { name: 'Abyss Knight', hp: 48, atk: 10, gold: 50, boss: true },
-  },
+]
+
+export const GOOD_ALIASES: Record<string, GoodId> = {
+  potion: 'potion',
+  potions: 'potion',
+  p: 'potion',
+  药水: 'potion',
+  治疗药水: 'potion',
+  torch: 'torch',
+  torches: 'torch',
+  t: 'torch',
+  火把: 'torch',
+  ration: 'ration',
+  rations: 'ration',
+  r: 'ration',
+  干粮: 'ration',
 }
+
+export const UPGRADES: UpgradeSpec[] = [
+  {
+    id: 'shelves',
+    name: 'Shelves',
+    cost: 60,
+    desc: '+6 stock per good.',
+  },
+  {
+    id: 'signboard',
+    name: 'Signboard',
+    cost: 90,
+    desc: '+1 customer per opening.',
+  },
+  {
+    id: 'lanterns',
+    name: 'Lanterns',
+    cost: 150,
+    desc: 'Adventurers tolerate higher prices.',
+  },
+  {
+    id: 'clerk',
+    name: 'Clerk',
+    cost: 220,
+    desc: '+2 customers, 8 gold upkeep a day.',
+  },
+]
+
+export const EVENTS: ShopEvent[] = [
+  {
+    id: 'caravan',
+    text: 'News: a caravan camps at the stair, wholesale goods are 20% cheaper.',
+    effect: { kind: 'costFactor', value: 0.8 },
+  },
+  {
+    id: 'storm',
+    text: 'News: a storm floods the stair steps, two fewer customers per opening.',
+    effect: { kind: 'visitorBonus', value: -2 },
+  },
+  {
+    id: 'rumour',
+    text: 'News: a new crypt level opened below, two extra customers per opening.',
+    effect: { kind: 'visitorBonus', value: 2 },
+  },
+  {
+    id: 'thieves',
+    text: 'News: thieves worked the back room overnight and skimmed the till.',
+    effect: { kind: 'gold', value: 30 },
+  },
+  {
+    id: 'bard',
+    text: 'News: a bard is singing about your shop, reputation +6.',
+    effect: { kind: 'reputation', value: 6 },
+  },
+  {
+    id: 'rival',
+    text: 'News: a rival stall opened across the street, one fewer customer per opening.',
+    effect: { kind: 'visitorBonus', value: -1 },
+  },
+]
+
+/** Flavour printed by `look`, one pair per shop description line */
+export const SHOP_DESC = [
+  'The stall leans against the dungeon stair, oil lamps and wet stone.',
+  'Adventurers queue for potions, torches and rations before they descend.',
+]
+
+export const CALM_NEWS = 'News: a quiet night, the stair stays empty.'

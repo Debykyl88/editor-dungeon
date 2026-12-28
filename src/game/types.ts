@@ -1,58 +1,65 @@
-export type Direction = 'n' | 's' | 'e' | 'w'
+export type GoodId = 'potion' | 'torch' | 'ration'
 
-export type ItemKind = 'potion' | 'weapon' | 'key'
+export type UpgradeId = 'signboard' | 'shelves' | 'lanterns' | 'clerk'
 
-export type Outcome = 'playing' | 'dead' | 'win'
+export type Outcome = 'playing' | 'win' | 'bankrupt'
 
-export interface ItemSpec {
-  kind: ItemKind
+export interface GoodSpec {
+  id: GoodId
   name: string
-  /** Attack bonus granted by a weapon */
-  value?: number
+  /** Short label used in the panel so a line never wraps */
+  short: string
+  /** Wholesale price the caravan charges */
+  cost: number
+  /** What adventurers consider a fair price */
+  fair: number
+  /** Relative share of the crowd that walks in for this good */
+  weight: number
 }
 
-export interface MonsterSpec {
+export interface UpgradeSpec {
+  id: UpgradeId
   name: string
-  hp: number
-  atk: number
-  gold?: number
-  boss?: boolean
+  cost: number
+  desc: string
 }
 
-export interface RoomSpec {
+export interface ShopModifiers {
+  /** Multiplier on today's wholesale prices */
+  costFactor: number
+  /** Extra customers per opening */
+  visitorBonus: number
+  /** Extra price tolerance, so adventurers accept a higher tag */
+  priceBonus: number
+}
+
+export type EventEffect =
+  | { kind: 'costFactor'; value: number }
+  | { kind: 'visitorBonus'; value: number }
+  | { kind: 'gold'; value: number }
+  | { kind: 'reputation'; value: number }
+
+export interface ShopEvent {
   id: string
-  name: string
-  /** One entry per line, kept short so the panel never wraps in the editor */
-  desc: string[]
-  exits: Partial<Record<Direction, string>>
-  /** Exit that needs the key */
-  requiresKey?: Direction
-  monster?: MonsterSpec
-  items?: ItemSpec[]
+  text: string
+  effect: EventEffect
 }
 
-export interface Monster {
-  spec: MonsterSpec
-  hp: number
-}
-
-export interface GameState {
-  roomId: string
-  previousRoomId: string | null
-  hp: number
-  maxHp: number
-  baseAtk: number
-  def: number
+export interface ShopState {
+  day: number
+  /** Slots already spent today, 0..SLOTS_PER_DAY */
+  slot: number
   gold: number
-  potions: number
-  hasKey: boolean
-  hasSword: boolean
-  monster: Monster | null
+  reputation: number
+  stock: Record<GoodId, number>
+  price: Record<GoodId, number>
+  upgrades: Partial<Record<UpgradeId, boolean>>
+  modifiers: ShopModifiers
+  /** Today's headline, shown in the panel */
+  news: string
+  soldToday: number
+  revenueToday: number
+  spentToday: number
   log: string[]
-  turns: number
   outcome: Outcome
-  /** Rooms whose monster is already dead */
-  cleared: Record<string, boolean>
-  /** Rooms whose items were already taken */
-  looted: Record<string, boolean>
 }
