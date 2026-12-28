@@ -63,7 +63,7 @@ If you would rather build a package:
 
 ```bash
 npx vsce package
-code --install-extension editor-dungeon-0.1.0.vsix
+code --install-extension editor-dungeon-0.1.1.vsix
 ```
 
 ## Playing
@@ -75,6 +75,7 @@ code --install-extension editor-dungeon-0.1.0.vsix
 | Fix a typo | `Backspace` |
 | Hide / show the panel | `Esc` while the game is running |
 | Restart the run | command palette → `Ember Dungeon: Restart` |
+| Check for a new version | command palette → `Ember Dungeon: Check for Updates` |
 
 | Command | Meaning |
 | --- | --- |
@@ -96,6 +97,23 @@ and one longsword stand between you and the abyss knight.
 | --- | --- | --- |
 | `editor-dungeon.showHints` | `true` | Show the command hints at the bottom of the panel |
 | `editor-dungeon.removeOnSave` | `true` | Remove the panel before saving and restore it afterwards |
+| `editor-dungeon.update.checkOnStartup` | `true` | Check GitHub for a new version once a day when VS Code starts |
+| `editor-dungeon.update.mirrors` | `gh-proxy.com`, `ghfast.top`, `ghproxy.net` | Proxy prefixes tried in order when a direct connection to GitHub fails |
+
+## Updates
+
+The extension updates itself from its own GitHub releases:
+
+- at startup it asks for the latest release in the background, at most once a day;
+- if a newer version exists you get a notification — nothing is installed without a click;
+- the VSIX is downloaded into the extension's global storage, installed through
+  `workbench.extensions.installExtension`, and then VS Code offers to reload the window;
+- every request (release metadata and the VSIX itself) tries a direct connection first and falls
+  back to the mirror prefixes in `editor-dungeon.update.mirrors`, so a blocked GitHub does not
+  break the update;
+- `Ember Dungeon: Check for Updates` in the command palette runs the check on demand;
+- while running in the Extension Development Host the updater stays idle, so `F5` never replaces
+  the code you are debugging.
 
 ## Things worth knowing
 
@@ -119,6 +137,7 @@ src/
   game/render.ts        renders a GameState into the panel text
   game/types.ts         state and data types
   game/smoke.ts         logic smoke test, run through npm run smoke
+  update/updater.ts     release check and self-update, with proxy mirrors as fallback
 ```
 
 ## Development

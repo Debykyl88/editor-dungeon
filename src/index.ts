@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 import { Dungeon } from './game/Dungeon'
 import { renderPanel } from './game/render'
 import { GamePanel } from './editor/GamePanel'
+import { registerUpdater } from './update/updater'
 
 const RUNNING_CONTEXT = 'editorDungeonRunning'
 const MAX_INPUT = 40
@@ -132,6 +133,8 @@ export function activate(context: vscode.ExtensionContext) {
       }
     }),
   )
+
+  registerUpdater(context)
 }
 
 function sanitize(text: string) {

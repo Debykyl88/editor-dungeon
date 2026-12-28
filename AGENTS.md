@@ -35,6 +35,7 @@ src/
   game/render.ts        # 把 GameState 渲染成面板文本
   game/types.ts         # 状态与数据结构类型
   game/smoke.ts         # 逻辑冒烟测试（被 npm run smoke 执行，不进打包产物）
+  update/updater.ts     # GitHub release 检查与自更新，直连失败时走镜像前缀
 dist/index.js           # webpack 产物（git 忽略）
 out/                    # tsc 产物，仅供 smoke 使用（git 忽略）
 ```
